@@ -89,6 +89,13 @@
       resize: vertical;
     }
 
+    .acoes-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
     .btn-salvar {
       background-color: var(--vermelho);
       color: var(--texto-branco);
@@ -219,6 +226,28 @@
       display: block;
     }
 
+    .memoria-acoes {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-editar {
+      background-color: transparent;
+      color: var(--texto-branco);
+      border: 1px solid var(--borda-roxa);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-editar:hover {
+      border-color: var(--texto-branco);
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
     .btn-excluir {
       background-color: transparent;
       color: var(--vermelho);
@@ -268,11 +297,15 @@
       </div>
 
       <div class="campo">
-        <label for="imagem">Print ou imagem (opcional)</label>
+        <label for="imagem">Print ou imagem (opcional — se estiver editando, deixe em branco para manter a atual)</label>
         <input type="file" id="imagem" accept="image/*" />
       </div>
 
-      <button type="submit" class="btn-salvar">Salvar memória</button>
+      <div class="acoes-form">
+        <button type="submit" id="btn-submit" class="btn-salvar">Salvar memória</button>
+        <button type="button" id="btn-cancelar-edicao" class="btn-secundario" style="display: none;">Cancelar edição</button>
+      </div>
+
       <div id="status-msg" class="status-msg"></div>
       <p class="aviso">Dica: evite salvar senhas, documentos ou dados pessoais sensíveis aqui. Se limpar os dados do navegador, as memórias salvas serão apagadas (use o backup abaixo para guardar uma cópia).</p>
     </form>
@@ -311,6 +344,9 @@
     const STORE_NAME = "memorias";
 
     let db = null;
+    let editandoId = null;
+    let imagemAtualEdicao = null;
+    let criadoEmEdicao = null;
 
     function mostrarStatus(mensagem, tipo) {
       const el = document.getElementById("status-msg");
@@ -321,6 +357,15 @@
           el.className = "status-msg";
         }, 3000);
       }
+    }
+
+    function resetarModoEdicao() {
+      editandoId = null;
+      imagemAtualEdicao = null;
+      criadoEmEdicao = null;
+      document.getElementById("form-memoria").reset();
+      document.getElementById("btn-submit").textContent = "Salvar memória";
+      document.getElementById("btn-cancelar-edicao").style.display = "none";
     }
 
     function abrirBanco() {
@@ -373,6 +418,20 @@
         const req = store.add(memoria);
         req.onsuccess = () => resolve();
         req.onerror = () => reject("Erro ao salvar memória no navegador.");
+      });
+    }
+
+    function atualizarMemoria(memoria) {
+      return new Promise((resolve, reject) => {
+        if (!db) {
+          reject("Banco de dados ainda não está pronto.");
+          return;
+        }
+        const tx = db.transaction([STORE_NAME], "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(memoria);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject("Erro ao atualizar memória.");
       });
     }
 
@@ -433,16 +492,45 @@
         article.appendChild(img);
       }
 
+      const acoes = document.createElement("div");
+      acoes.className = "memoria-acoes";
+
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn-editar";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", () => {
+        editandoId = m.id;
+        imagemAtualEdicao = m.imagem || null;
+        criadoEmEdicao = m.criadoEm || Date.now();
+
+        document.getElementById("titulo").value = m.titulo || "";
+        document.getElementById("data").value = m.data || "";
+        document.getElementById("texto").value = m.texto || "";
+        document.getElementById("imagem").value = "";
+
+        document.getElementById("btn-submit").textContent = "Salvar alterações";
+        document.getElementById("btn-cancelar-edicao").style.display = "inline-block";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
       const btnExcluir = document.createElement("button");
       btnExcluir.type = "button";
       btnExcluir.className = "btn-excluir";
       btnExcluir.textContent = "Excluir";
       btnExcluir.addEventListener("click", async () => {
+        if (editandoId === m.id) {
+          resetarModoEdicao();
+        }
         await excluirMemoria(m.id);
         renderizar();
       });
 
-      article.appendChild(btnExcluir);
+      acoes.appendChild(btnEditar);
+      acoes.appendChild(btnExcluir);
+      article.appendChild(acoes);
+
       return article;
     }
 
@@ -493,30 +581,44 @@
       const inputImagem = document.getElementById("imagem");
       const arquivoImagem = inputImagem.files[0] || null;
 
-      if (!titulo && !texto && !arquivoImagem) {
+      if (!titulo && !texto && !arquivoImagem && !imagemAtualEdicao) {
         mostrarStatus("Preencha pelo menos o título, o texto ou escolha uma imagem.", "erro");
         return;
       }
 
       try {
-        const imagemDataURL = await lerImagemComoDataURL(arquivoImagem);
+        const novaImagemDataURL = await lerImagemComoDataURL(arquivoImagem);
 
-        await salvarMemoria({
-          titulo: titulo || "Sem título",
-          data,
-          texto,
-          imagem: imagemDataURL,
-          criadoEm: Date.now()
-        });
+        if (editandoId !== null) {
+          await atualizarMemoria({
+            id: editandoId,
+            titulo: titulo || "Sem título",
+            data,
+            texto,
+            imagem: novaImagemDataURL !== null ? novaImagemDataURL : imagemAtualEdicao,
+            criadoEm: criadoEmEdicao || Date.now()
+          });
+          resetarModoEdicao();
+          mostrarStatus("Memória atualizada com sucesso!", "ok");
+        } else {
+          await salvarMemoria({
+            titulo: titulo || "Sem título",
+            data,
+            texto,
+            imagem: novaImagemDataURL,
+            criadoEm: Date.now()
+          });
+          e.target.reset();
+          mostrarStatus("Memória salva com sucesso!", "ok");
+        }
 
-        e.target.reset();
-        mostrarStatus("Memória salva com sucesso!", "ok");
         await renderizar();
       } catch (erro) {
         mostrarStatus(String(erro), "erro");
       }
     });
 
+    document.getElementById("btn-cancelar-edicao").addEventListener("click", resetarModoEdicao);
     document.getElementById("busca").addEventListener("input", renderizar);
     document.getElementById("filtro-data").addEventListener("input", renderizar);
 
