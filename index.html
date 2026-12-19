@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guarda-Memória</title>
+  <style>
+    :root {
+      --bg-escuro: #12091c;
+      --card-roxo: #201033;
+      --borda-roxa: #4b2478;
+      --texto-branco: #ffffff;
+      --texto-suave: #e2d9f3;
+      --vermelho: #e11d48;
+      --vermelho-hover: #be123c;
+      --verde: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-escuro);
+      color: var(--texto-branco);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 2px solid var(--vermelho);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: var(--texto-branco);
+    }
+
+    header p {
+      color: var(--texto-suave);
+      font-size: 0.95rem;
+    }
+
+    .formulario,
+    .filtros {
+      background-color: var(--card-roxo);
+      border: 1px solid var(--borda-roxa);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .campo {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--texto-branco);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea,
+    input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--borda-roxa);
+      background-color: var(--bg-escuro);
+      color: var(--texto-branco);
+    }
+
+    textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .btn-salvar {
+      background-color: var(--vermelho);
+      color: var(--texto-branco);
+      border: none;
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-salvar:hover {
+      background-color: var(--vermelho-hover);
+    }
+
+    .btn-secundario {
+      background-color: transparent;
+      color: var(--texto-branco);
+      border: 1px solid var(--borda-roxa);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-secundario:hover {
+      border-color: var(--vermelho);
+      color: var(--vermelho);
+    }
+
+    .filtros-grid {
+      display: grid;
+      grid-template-columns: 1fr 180px auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    @media (max-width: 600px) {
+      .filtros-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .backup-barra {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--borda-roxa);
+      align-items: center;
+    }
+
+    .aviso {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--texto-suave);
+    }
+
+    .status-msg {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .status-msg.ok {
+      display: block;
+      background-color: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--verde);
+      color: #a7f3d0;
+    }
+
+    .status-msg.erro {
+      display: block;
+      background-color: rgba(225, 29, 72, 0.15);
+      border: 1px solid var(--vermelho);
+      color: #fecdd3;
+    }
+
+    .contador {
+      font-size: 0.9rem;
+      color: var(--texto-suave);
+      margin-bottom: 12px;
+    }
+
+    .memoria {
+      background-color: var(--card-roxo);
+      border: 1px solid var(--borda-roxa);
+      border-left: 4px solid var(--vermelho);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .memoria-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .memoria h2 {
+      font-size: 1.25rem;
+      color: var(--texto-branco);
+    }
+
+    .memoria-data {
+      font-size: 0.85rem;
+      color: var(--vermelho);
+      font-weight: 700;
+    }
+
+    .memoria p {
+      color: var(--texto-suave);
+      white-space: pre-line;
+      margin-bottom: 12px;
+    }
+
+    .memoria img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--borda-roxa);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .btn-excluir {
+      background-color: transparent;
+      color: var(--vermelho);
+      border: 1px solid var(--vermelho);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-excluir:hover {
+      background-color: var(--vermelho);
+      color: var(--texto-branco);
+    }
+
+    .vazio {
+      color: var(--texto-suave);
+      text-align: center;
+      padding: 24px;
+      border: 1px dashed var(--borda-roxa);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Guarda-Memória</h1>
+      <p>Textos, datas e prints salvos direto neste navegador</p>
+    </header>
+
+    <form id="form-memoria" class="formulario">
+      <div class="campo">
+        <label for="titulo">Título</label>
+        <input type="text" id="titulo" placeholder="Ex.: Dia importante ou print engraçado" />
+      </div>
+
+      <div class="campo">
+        <label for="data">Data</label>
+        <input type="date" id="data" />
+      </div>
+
+      <div class="campo">
+        <label for="texto">Texto / Nota</label>
+        <textarea id="texto" placeholder="Escreva o que aconteceu ou o contexto do print..."></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="imagem">Print ou imagem (opcional)</label>
+        <input type="file" id="imagem" accept="image/*" />
+      </div>
+
+      <button type="submit" class="btn-salvar">Salvar memória</button>
+      <div id="status-msg" class="status-msg"></div>
+      <p class="aviso">Dica: evite salvar senhas, documentos ou dados pessoais sensíveis aqui. Se limpar os dados do navegador, as memórias salvas serão apagadas (use o backup abaixo para guardar uma cópia).</p>
+    </form>
+
+    <section class="filtros">
+      <div class="filtros-grid">
+        <div>
+          <label for="busca">Buscar por título ou texto</label>
+          <input type="text" id="busca" placeholder="Digite uma palavra-chave..." />
+        </div>
+
+        <div>
+          <label for="filtro-data">Filtrar por data</label>
+          <input type="date" id="filtro-data" />
+        </div>
+
+        <button type="button" id="btn-limpar-filtros" class="btn-secundario">Limpar filtros</button>
+      </div>
+
+      <div class="backup-barra">
+        <button type="button" id="btn-exportar" class="btn-secundario">Exportar backup (.json)</button>
+        <label for="input-importar" class="btn-secundario" style="margin: 0; display: inline-block;">
+          Importar backup
+          <input type="file" id="input-importar" accept=".json" style="display: none;" />
+        </label>
+      </div>
+    </section>
+
+    <p id="contador" class="contador"></p>
+    <section id="lista-memorias"></section>
+  </div>
+
+  <script>
+    const DB_NAME = "GuardaMemoriaDB";
+    const DB_VERSION = 1;
+    const STORE_NAME = "memorias";
+
+    let db = null;
+
+    function mostrarStatus(mensagem, tipo) {
+      const el = document.getElementById("status-msg");
+      el.textContent = mensagem;
+      el.className = "status-msg " + tipo;
+      if (tipo === "ok") {
+        setTimeout(() => {
+          el.className = "status-msg";
+        }, 3000);
+      }
+    }
+
+    function abrirBanco() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject("Seu navegador não suporta ou bloqueou o armazenamento local (IndexedDB).");
+          return;
+        }
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = (event) => {
+          const database = event.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+          }
+        };
+
+        request.onsuccess = (event) => {
+          db = event.target.result;
+          resolve(db);
+        };
+
+        request.onerror = () => {
+          reject("Não foi possível abrir o banco de dados do navegador.");
+        };
+      });
+    }
+
+    function lerImagemComoDataURL(arquivo) {
+      return new Promise((resolve, reject) => {
+        if (!arquivo) {
+          resolve(null);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject("Erro ao ler a imagem selecionada.");
+        reader.readAsDataURL(arquivo);
+      });
+    }
+
+    function salvarMemoria(memoria) {
+      return new Promise((resolve, reject) => {
+        if (!db) {
+          reject("Banco de dados ainda não está pronto.");
+          return;
+        }
+        const tx = db.transaction([STORE_NAME], "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.add(memoria);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject("Erro ao salvar memória no navegador.");
+      });
+    }
+
+    function excluirMemoria(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([STORE_NAME], "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject("Erro ao excluir memória.");
+      });
+    }
+
+    function listarMemorias() {
+      return new Promise((resolve, reject) => {
+        if (!db) {
+          resolve([]);
+          return;
+        }
+        const tx = db.transaction([STORE_NAME], "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result.reverse());
+        req.onerror = () => reject("Erro ao carregar memórias.");
+      });
+    }
+
+    function criarElementoMemoria(m) {
+      const article = document.createElement("article");
+      article.className = "memoria";
+
+      const topo = document.createElement("div");
+      topo.className = "memoria-topo";
+
+      const h2 = document.createElement("h2");
+      h2.textContent = m.titulo || "Sem título";
+      topo.appendChild(h2);
+
+      if (m.data) {
+        const spanData = document.createElement("span");
+        spanData.className = "memoria-data";
+        spanData.textContent = m.data;
+        topo.appendChild(spanData);
+      }
+
+      article.appendChild(topo);
+
+      if (m.texto) {
+        const p = document.createElement("p");
+        p.textContent = m.texto;
+        article.appendChild(p);
+      }
+
+      if (m.imagem) {
+        const img = document.createElement("img");
+        img.src = m.imagem;
+        img.alt = m.titulo || "Imagem da memória";
+        article.appendChild(img);
+      }
+
+      const btnExcluir = document.createElement("button");
+      btnExcluir.type = "button";
+      btnExcluir.className = "btn-excluir";
+      btnExcluir.textContent = "Excluir";
+      btnExcluir.addEventListener("click", async () => {
+        await excluirMemoria(m.id);
+        renderizar();
+      });
+
+      article.appendChild(btnExcluir);
+      return article;
+    }
+
+    async function renderizar() {
+      const container = document.getElementById("lista-memorias");
+      const contador = document.getElementById("contador");
+      const termoBusca = document.getElementById("busca").value.trim().toLowerCase();
+      const filtroData = document.getElementById("filtro-data").value;
+
+      container.innerHTML = "";
+
+      const todas = await listarMemorias();
+      const filtradas = todas.filter((m) => {
+        const combinaTexto =
+          !termoBusca ||
+          (m.titulo || "").toLowerCase().includes(termoBusca) ||
+          (m.texto || "").toLowerCase().includes(termoBusca);
+
+        const combinaData = !filtroData || m.data === filtroData;
+
+        return combinaTexto && combinaData;
+      });
+
+      contador.textContent = `Mostrando ${filtradas.length} de ${todas.length} memória(s)`;
+
+      if (filtradas.length === 0) {
+        const vazio = document.createElement("div");
+        vazio.className = "vazio";
+        vazio.textContent =
+          todas.length === 0
+            ? "Nenhuma memória salva ainda. Adicione a primeira acima."
+            : "Nenhuma memória encontrada com esse filtro.";
+        container.appendChild(vazio);
+        return;
+      }
+
+      filtradas.forEach((m) => {
+        container.appendChild(criarElementoMemoria(m));
+      });
+    }
+
+    document.getElementById("form-memoria").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const titulo = document.getElementById("titulo").value.trim();
+      const data = document.getElementById("data").value;
+      const texto = document.getElementById("texto").value.trim();
+      const inputImagem = document.getElementById("imagem");
+      const arquivoImagem = inputImagem.files[0] || null;
+
+      if (!titulo && !texto && !arquivoImagem) {
+        mostrarStatus("Preencha pelo menos o título, o texto ou escolha uma imagem.", "erro");
+        return;
+      }
+
+      try {
+        const imagemDataURL = await lerImagemComoDataURL(arquivoImagem);
+
+        await salvarMemoria({
+          titulo: titulo || "Sem título",
+          data,
+          texto,
+          imagem: imagemDataURL,
+          criadoEm: Date.now()
+        });
+
+        e.target.reset();
+        mostrarStatus("Memória salva com sucesso!", "ok");
+        await renderizar();
+      } catch (erro) {
+        mostrarStatus(String(erro), "erro");
+      }
+    });
+
+    document.getElementById("busca").addEventListener("input", renderizar);
+    document.getElementById("filtro-data").addEventListener("input", renderizar);
+
+    document.getElementById("btn-limpar-filtros").addEventListener("click", () => {
+      document.getElementById("busca").value = "";
+      document.getElementById("filtro-data").value = "";
+      renderizar();
+    });
+
+    document.getElementById("btn-exportar").addEventListener("click", async () => {
+      const memorias = await listarMemorias();
+      const dados = JSON.stringify(memorias, null, 2);
+      const blob = new Blob([dados], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "backup-guarda-memoria.json";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("input-importar").addEventListener("change", async (e) => {
+      const arquivo = e.target.files[0];
+      if (!arquivo) return;
+
+      try {
+        const conteudo = await arquivo.text();
+        const lista = JSON.parse(conteudo);
+
+        if (!Array.isArray(lista)) {
+          mostrarStatus("Arquivo de backup inválido.", "erro");
+          return;
+        }
+
+        for (const item of lista) {
+          await salvarMemoria({
+            titulo: item.titulo || "Sem título",
+            data: item.data || "",
+            texto: item.texto || "",
+            imagem: item.imagem || null,
+            criadoEm: item.criadoEm || Date.now()
+          });
+        }
+
+        e.target.value = "";
+        await renderizar();
+        mostrarStatus("Backup importado com sucesso!", "ok");
+      } catch {
+        mostrarStatus("Não foi possível importar esse arquivo.", "erro");
+      }
+    });
+
+    abrirBanco()
+      .then(renderizar)
+      .catch((erro) => {
+        mostrarStatus(String(erro), "erro");
+      });
+  </script>
+</body>
+</html>
